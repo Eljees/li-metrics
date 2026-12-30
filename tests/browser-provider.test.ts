@@ -12,7 +12,9 @@ afterAll(async () => {
   );
 });
 
-async function fakeBrowser(mode: "success" | "no-cards") {
+type FakeBrowserMode = "success" | "no-cards" | "unsupported-locale";
+
+async function fakeBrowser(mode: FakeBrowserMode) {
   const directory = await mkdtemp(join(tmpdir(), "li-metrics-provider-"));
   directories.push(directory);
   const executable = join(directory, "agent-browser");
@@ -30,6 +32,8 @@ if (process.argv.includes("eval")) {
       publicUrl: "https://www.linkedin.com/feed/update/urn:li:share:123/"
     }];
     process.stdout.write(JSON.stringify({ cards, showMoreText: null }));
+  } else if (input === "document.body.innerText" && ${JSON.stringify(mode)} === "unsupported-locale") {
+    process.stdout.write(JSON.stringify("10\\nVues de la publication\\n8\\nMembres touchés\\n2\\nInteractions sociales"));
   } else if (input === "document.body.innerText") {
     process.stdout.write(JSON.stringify("10\\nImpressions\\n8\\nMembers reached\\n2\\nSocial engagements\\nReactions\\n2\\nComments\\n0\\nReposts\\n0\\nSaves\\n0\\nSends on LinkedIn\\n0"));
   } else if (input.includes("controls.find")) {
@@ -47,7 +51,7 @@ if (process.argv.includes("eval")) {
 }
 
 async function withFakeBrowser<T>(
-  mode: "success" | "no-cards",
+  mode: FakeBrowserMode,
   callback: (fake: Awaited<ReturnType<typeof fakeBrowser>>) => Promise<T>,
 ): Promise<T> {
   const fake = await fakeBrowser(mode);
@@ -80,6 +84,24 @@ describe("browser capture workflow", () => {
             .every((value, index) => value === ["tab", "close"][index]),
         ),
       ).toBe(true);
+    });
+  });
+
+  test("rejects unsupported analytics labels instead of returning a partial receipt", async () => {
+    await withFakeBrowser("unsupported-locale", async (fake) => {
+      await expect(
+        captureWeek(
+          {
+            cdpPort: 9222,
+            timeoutMs: 1_000,
+            namespace: "provider-test",
+            binary: fake.executable,
+          },
+          true,
+        ),
+      ).rejects.toThrow(
+        /^Unsupported LinkedIn analytics labels; supported locales: en, es$/,
+      );
     });
   });
 

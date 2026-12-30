@@ -101,7 +101,11 @@ checkpoints before drawing causal conclusions because LinkedIn can revise
 metrics after publication.
 
 English and Spanish LinkedIn interfaces are supported. Other interface
-languages fail explicitly instead of writing incomplete receipts.
+languages fail explicitly instead of writing incomplete receipts:
+
+```text
+Unsupported LinkedIn analytics labels; supported locales: en, es
+```
 
 XLSX imports are bounded to 25 MB compressed, 100 MB uncompressed, 1,000 ZIP
 entries, and 10,000 worksheet rows.
